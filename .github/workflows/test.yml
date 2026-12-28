@@ -31,7 +31,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - name: Wait for Grocy
-        run: curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null -H 'X-Auth-Request-Email: setup@example.test' http://localhost:8090/
+        run: >-
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null -H 'X-Auth-Request-Email: setup@example.test' http://localhost:8090/
       - run: npm test
         env:
           GROCY_TEST_URL: http://localhost:8090
