@@ -76,7 +76,7 @@ export class AccessCheck {
     const info = await this.userinfo(token, idp.userinfo);
     if (!sub || info.sub !== sub) throw new AuthError('userinfo names another subject');
     if (!info.groups.some((g) => this.settings.allowedGroups.includes(g))) throw new AuthError('not in an allowed group');
-    if (!info.email) throw new AuthError('no verified email');
+    if (!info.email) throw new AuthError('no usable email');
     return info.email;
   }
 
@@ -87,11 +87,13 @@ export class AccessCheck {
     const response = await fetch(endpoint, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (response.status >= 500) throw new Error(`userinfo: ${response.status}`);
     if (!response.ok) throw new AuthError(`userinfo: ${response.status}`);
-    const body = (await response.json()) as { sub?: unknown; email?: unknown; email_verified?: unknown; groups?: unknown };
+    const body = (await response.json()) as { sub?: unknown; email?: unknown; groups?: unknown };
     const info = {
       sub: String(body.sub ?? ''),
-      // As the platform sign-in (oauth2-proxy) does, refuse an email marked unverified.
-      email: typeof body.email === 'string' && EMAIL.test(body.email) && body.email_verified !== false ? body.email : null,
+      // email_verified is false for everyone who signed up: the platform sends no
+      // verification mail, and its sign-in (oauth2-proxy) accepts that too. Emails
+      // are unique in Pocket ID, and people can't change their own.
+      email: typeof body.email === 'string' && EMAIL.test(body.email) ? body.email : null,
       groups: Array.isArray(body.groups) ? body.groups.filter((g) => typeof g === 'string') : [],
     };
     if (this.cache.size > 1000) this.cache.clear();

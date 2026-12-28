@@ -20,7 +20,8 @@ const PEOPLE: Record<string, Person> = {
   ana: { email: 'ana@example.test', email_verified: true, groups: ['platform-admins'] },
   ben: { email: 'ben@example.test', groups: ['platform-admins'] },
   cat: { email: 'cat@example.test', groups: ['platform-users'] },
-  dan: { email: 'ana@example.test', email_verified: false, groups: ['platform-admins'] },
+  // As everyone who signed up is: Pocket ID marks no email verified on this platform.
+  dan: { email: 'dan@example.test', email_verified: false, groups: ['platform-admins'] },
   eve: { groups: ['platform-admins'] },
   fay: { email: 'ana@example.test\r\nx-other: 1', groups: ['platform-admins'] },
 };
@@ -133,12 +134,12 @@ describe('who gets in', () => {
       'another key': await token('ana', { signer: other }),
       expired: await token('ana', { exp: '-1m' }),
       'not in the group': await token('cat'),
-      'unverified email': await token('dan'),
       'no email': await token('eve'),
       'an email with a line break': await token('fay'),
     };
     for (const [what, value] of Object.entries(bad)) assert.equal((await post(`Bearer ${value}`)).status, 401, what);
     assert.equal((await post(`Bearer ${await token('ana')}`)).status, 200);
+    assert.equal((await post(`Bearer ${await token('dan')}`)).status, 200, 'an email Pocket ID has not verified');
   });
 
   it('ignores identity headers from outside', async () => {
